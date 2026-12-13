@@ -1,0 +1,13 @@
+{
+ "scene": "hall",
+ "variant": "wet_floor",
+ "objects": {
+  "phys_floor_slab": {
+   "preset": "wet_tile",
+   "static_friction": 0.25
+  },
+  "phys_guard_chair": {
+   "preset": "rubber"
+  }
+ }
+}

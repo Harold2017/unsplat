@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.blend
+*.blend1
+*.usd
+*.usda
+*.usdc
+*.usdz
+scenes/*/usd/
+scenes/*/renders/
+scenes/*/views/
