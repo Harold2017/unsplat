@@ -75,7 +75,7 @@ Click an object, choose a preset, then **Save variant**. A variant is one small 
 
 ## Rebuild your own capture
 
-1. Open Blender with the Blender MCP connector and give the agent [`SKILL.md`](SKILL.md) plus the capture (a 3DGS file, or its photos, poses and collision mesh).
+1. Open Blender with the Blender MCP connector and give the agent [`skills/unsplat-place/SKILL.md`](skills/unsplat-place/SKILL.md) plus the capture (a 3DGS file, or its photos, poses and collision mesh). For a capture of one thing alone (a person, an object, a creature with no room and no ground) give it [`skills/unsplat-subject/SKILL.md`](skills/unsplat-subject/SKILL.md) instead: the result is a single mesh asset.
 2. The agent explores the place, writes `scenes/<name>/explore.md`, builds it and checks it against the reference photos with `tools/check_render.py`.
 3. Export for the simulator and the editor:
 
@@ -88,7 +88,8 @@ blender -b scenes/<name>/<name>_v1.blend --python tools/export_edit_scene.py -- 
 
 | Path | What it is |
 |---|---|
-| `SKILL.md` | The rebuild procedure the agent follows: explore, block out, refine, light, physics. |
+| `skills/unsplat-place/SKILL.md` | The place rebuild procedure the agent follows: explore, block out, refine, light, physics, export. |
+| `skills/unsplat-subject/SKILL.md` | The single-subject procedure: reconstruct one thing's surface from the splat, bake colour, physics, mesh export. |
 | `app/` | The editor (one HTML page and a small Python server). |
 | `tools/` | Blender and USD scripts: check renders, scene export, editor files, variant to physics, live Isaac Sim view. |
 | `materials.json` | Material presets: density, friction, restitution, look. |

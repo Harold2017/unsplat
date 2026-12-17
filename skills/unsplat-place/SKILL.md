@@ -1,9 +1,11 @@
 ---
-name: unsplat
-description: Rebuild a 3D Gaussian Splatting capture (or its photos) as a realistic, controlled 3D scene in Blender, up to 300 m², with one simple physics shape per object. Use when asked to turn a 3DGS scene into a controllable or trainable environment.
+name: unsplat-place
+description: Rebuild a 3D Gaussian Splatting capture (or its photos) of a place — a room, a building interior or an outdoor area — as a realistic, controlled 3D scene in Blender, up to 300 m², with one simple physics shape per object. Use when asked to turn a 3DGS scene into a controllable or trainable environment. Not for a capture of a single thing alone (a person, an object, a creature with no room and no ground): that is unsplat-subject.
 ---
 
-# Unsplat: rebuild a capture as a realistic, controlled scene
+# Unsplat — place: rebuild a capture as a realistic, controlled scene
+
+All paths in this file (`tools/`, `materials.json`, `assets/`, `scenes/`) are relative to the repository root. A capture of one thing alone, with no room and no ground, is not a place: use the companion skill `skills/unsplat-subject/SKILL.md`.
 
 ## Goal
 A place a robot can be trained in. To the robot's camera it looks real, every object is separate with a material you can change, and each solid object has one simple physics shape. It is **the same place as the capture, as close as it can be made**: same layout and sizes, and each thing the same kind, shape, colour and wear as in its reference photos, so someone who knows the place recognises it. It is rebuilt from clean parts, not copied pixel by pixel.
@@ -31,9 +33,10 @@ Decide top-down, one level at a time. Each level is a collection in the Blender 
 Closeness comes from building against the real thing, not from memory of it. Before exploring, set this up in the Blender file, in a `0_Reference` collection that never renders:
 
 - **Build in the capture's own frame** (turned so up is Z, metres). Do not invent a new frame; then every measurement, photo and camera lines up by itself.
-- **The real shape as an underlay:** the collision mesh or scan, shown as wire. Walls, kerbs, trunks and buildings are traced over it, not eyeballed.
-- **The real cameras:** one Blender camera per chosen photo, at the photo's pose with the photo's lens (fisheye where the photo is fisheye), with the photo as the camera's background image. Looking through one shows the rebuild over the real photo.
+- **The real shape as an underlay:** the collision mesh or scan, shown as wire. Walls, kerbs, trunks and buildings are traced over it, not eyeballed. If the capture has no collision mesh, the capture's own geometry is the underlay: the Gaussian centres (bulk subset) as wire points, and the rebuilt surface as wire once it exists.
+- **The real cameras:** one Blender camera per chosen photo, at the photo's pose with the photo's lens (fisheye where the photo is fisheye), with the photo as the camera's background image. Looking through one shows the rebuild over the real photo. If the capture is the splat alone there are no cameras and no photos: **choose the poses yourself** (corners, wall views, a row of the room), render the splat through a pinhole renderer into the reference pictures (`reference/<name>.png`), and use those pictures and poses as the rig.
 - **Check the rig** before trusting it: through three cameras far apart, the underlay must sit on the photo (wall top on wall top, kerb on kerb). If not, fix the frame first.
+- **Check the reference pictures themselves.** When they are renders of the splat, two mistakes cost whole rounds: write them sRGB-encoded (linear radiance → sRGB display) before comparing them or sampling colours, and never sample colours from a close-up rendered with a truncated splat kernel (a close view needs a wider kernel; the smeared picture is good for shape only).
 
 ## Explore first
 Nothing is built until the place has been explored and written down. The result is `scenes/<name>/explore.md`, which the user reads before the build starts. A rebuild can only be as close as this file is complete.

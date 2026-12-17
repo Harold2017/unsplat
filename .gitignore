@@ -9,3 +9,4 @@ __pycache__/
 scenes/*/usd/
 scenes/*/renders/
 scenes/*/views/
+scenes/
