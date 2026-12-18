@@ -37,6 +37,7 @@ A subject capture has no ground plane and nothing of known size in the frame.
 - **Support plane is z = 0** (soles, base); up comes from the subject itself; the origin is on the support plane under the centre.
 - **Scale from what kind of thing it is** — a standing adult ≈ 1.75 m, a mug ≈ 9 cm — and mark it `_guess`. State the measured extent in capture units and the factor.
 - Footprint and height go in `explore.md` and on the scene (`scale_guess`, `frame`); there is no floor area and no 300 m² cap.
+- **Record the two frames' relation** on the scene as `capture_to_world` and `world_to_capture` (4×4, row-major JSON) and state it in `explore.md` / `refine.md`: the rebuild frame is not the capture frame (the turn to up, the scale, the origin move), so an exported "up, metres" mesh does not sit on the raw splat until the inverse is applied.
 
 ## Reference rig
 Set this up in the Blender file, in a `0_Reference` collection that never renders:
@@ -118,8 +119,9 @@ Each round goes back to the reference and judges by eye; everything is recorded 
 One primitive for the whole subject, sized to its envelope: for a standing figure a cylinder (radius = largest horizontal distance from the origin's axis, height = the figure's height). A `Physics`/`6_Physics` collection hidden from render, the shape named after the object, `material` from `materials.json` by what the thing is made of (a human body ≈ 985 kg/m³ → the `plastic` preset), and `fixed`. Parts and detail have no physics of their own.
 
 ## Deliverable and report
-- **`scenes/<name>/mesh/<name>.glb`** — one mesh, vertex colours (`COLOR_0`), one material per part, no cameras, no lights. On the reference run: `mesh/person_dan_barash.glb`, 150 k triangles, 7 materials.
-- **`scenes/<name>/<name>.blend`** — the mesh object, `0_Reference` (orbit cameras with the splat pictures as backgrounds, the splat-point underlay), the `6_Physics` shape, and the scene properties (`capture`, `frame`, `scale_guess`).
+- **`scenes/<name>/mesh/<name>.glb`** — one mesh, vertex colours (`COLOR_0`), one material per part, no cameras, no lights, in the **world frame** (Z up, metres, support plane z = 0; written as glTF Y-up). On the reference run: `mesh/person_dan_barash.glb`, 150 k triangles, 7 materials.
+- **`scenes/<name>/mesh/<name>_capture.glb`** — the same mesh and colours baked back into the **capture frame** (`world_to_capture` applied, exported with `export_yup=False`), so it overlays the raw `scene.ply` directly. Quote the check in `refine.md` (nearest-Gaussian distance) and state which file is which frame.
+- **`scenes/<name>/<name>.blend`** — the mesh object, `0_Reference` (orbit cameras with the splat pictures as backgrounds, the splat-point underlay), the `6_Physics` shape, and the scene properties (`capture`, `frame`, `scale_guess`, `capture_to_world`, `world_to_capture`).
 - **`explore.md`**, **`refine.md`**, `reference/` (the 12 splat views), `renders/` (round folders, `final/`, and a hero render).
 - **The report** says: what was measured from the splat, what came from a library (if anything), what was guessed (`_guess`), the capture's resolution floor, and what still looks wrong.
 
@@ -128,7 +130,7 @@ One primitive for the whole subject, sized to its envelope: for a standing figur
 - Parts and carried items are material zones of that one surface; colours sampled from the capture; the baked colour is the only variation.
 - At least three refine rounds are recorded in `refine.md`; no big or medium row is open except the capture's resolution floor, which is stated.
 - One physics shape with a `materials.json` material; detail has none.
-- The `.glb` mesh asset is exported and the `.blend`, `explore.md`, `refine.md` and final pairs are in `scenes/<name>/`.
+- The `.glb` mesh asset is exported (world-frame `mesh/<name>.glb` and capture-frame `mesh/<name>_capture.glb`) and the `.blend`, `explore.md`, `refine.md` and final pairs are in `scenes/<name>/`; the capture → world matrices are recorded on the scene and in `refine.md`.
 
 ## Reference run: `dan_barash_splat`
-`scenes/dan_barash_splat/` is the worked example this file was written from — a synthetic splat of one standing person, 399,229 Gaussians, SH degree 1, capture 0.61 units tall → scale 2.8717 m/unit by the 1.75 m adult height guess → 1.752 m. Outcome: 75,002 vertices / 150,000 triangles, watertight genus-0, 1.94 m², 0.099 m³; 7 materials (skin, hair, t-shirt, jeans, shoes, wristband, sunglasses); 1,723 unseen vertices (2.3 %) diffusion-filled; physics cylinder r 0.27 m × 1.752 m, `plastic`, fixed; 7 refine rounds; `mesh/person_dan_barash.glb`. Its `explore.md` and `refine.md` carry the full numbers and the discarded attempts.
+`scenes/dan_barash_splat/` is the worked example this file was written from — a synthetic splat of one standing person, 399,229 Gaussians, SH degree 1, capture 0.61 units tall → scale 2.8717 m/unit by the 1.75 m adult height guess → 1.752 m. Outcome: 75,002 vertices / 150,000 triangles, watertight genus-0, 1.94 m², 0.099 m³; 7 materials (skin, hair, t-shirt, jeans, shoes, wristband, sunglasses); 1,723 unseen vertices (2.3 %) diffusion-filled; physics cylinder r 0.27 m × 1.752 m, `plastic`, fixed; 7 refine rounds; `mesh/person_dan_barash.glb` (world frame, glTF Y-up) and `mesh/person_dan_barash_capture.glb` (capture frame, overlays the raw PLY: nearest-Gaussian median 3.0 mm in capture units ≈ 8.7 mm). Its `explore.md` and `refine.md` carry the full numbers and the discarded attempts.
