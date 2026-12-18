@@ -99,7 +99,8 @@ A refine round may have to change the method, not only a parameter — on the re
 - **Bake per-vertex colour from the clean wide views only**, never from truncated-kernel close-ups: facing-weighted, ray-cast visibility against the mesh, bilinear sample, sRGB → linear, into a colour attribute (`Col`).
 - **Unseen vertices** (a few percent: armpits, inner thighs, under the hem, scalp) are filled by **diffusion over the mesh**, then lightly smoothed.
 - **Parts smaller than the bake resolution** (sunglasses, wristbands) use their **flat sampled colour** instead — baked vertex colour smears at that size.
-- **Materials by zone**: one Principled material per part, base colour from `Col` (or the flat sampled colour), roughness from what is seen (skin and hair ≈ 0.55, cloth 0.85–0.9, shoes 0.65, shiny plastic 0.15).
+- **Materials by zone**: one Principled material per part, base colour from `Col`, roughness from what is seen (skin and hair ≈ 0.55, cloth 0.85–0.9, shoes 0.65, shiny plastic 0.15).
+- **One colour carrier: the vertex-colour attribute.** Every part, including a flat-coloured one, has its colour in `Col` and the materials read `Col` — never a part whose colour is only in the material's `baseColorFactor` with `COLOR_0` = white: viewers that read vertex colours alone show those parts white. For a flat-coloured part, write the flat colour on a **corner-domain** attribute for the loops of its own faces (crisp part border, the rest keep the baked per-vertex colour), and expect `baseColorFactor = (1, 1, 1, 1)` for all parts after export.
 - **The baked colour is the subject's variation.** Do not add generated procedural variation or a scanned surface on top of it.
 - **Export form:** vertex colours (`COLOR_0`) on the dense mesh; UVs and baked textures only if the mesh needs them.
 
