@@ -1,152 +1,133 @@
 ---
 name: procedural-reconstruction
-description: Reconstruct a real, identifiable outdoor place — a street, a square or a district — from public geodata (OpenStreetMap footprints and street lines, national elevation or LiDAR) and reference photographs, as an editable Blender scene, optionally with robot-training physics. Use when there is no 3DGS capture to rebuild from, or when the place is too big for one capture and can be named. Not for a capture rebuild (unsplat-place) or a single object (unsplat-subject).
+description: Reconstruct a named real outdoor place without a 3DGS capture as an editable Blender scene from public map, elevation or LiDAR data, and photographs. Use for streets, squares, and districts with public data; not capture-led rooms or outdoor areas, or isolated objects.
 ---
 
-# Procedural reconstruction — build a real place from geodata and photographs
+# Procedural reconstruction — build a named place from evidence
 
-All paths in this file (`tools/`, `materials.json`, `assets/`, `scenes/`) are relative to the repository root. This skill is for a place that **can be named** and whose data exists publicly; a capture-led rebuild is `skills/unsplat-place/SKILL.md`, one thing alone is `skills/unsplat-subject/SKILL.md`.
+Repository paths such as `tools/`, `materials.json`, `assets/`, and `scenes/` are relative to the repository root, the directory containing `materials.json`. Paths beginning with `references/` are relative to this skill folder.
 
-## Goal
-The place as it really is on a stated date: streets, buildings, levels, rooftops, the skyline — every thing its own named, editable object with a material you can change. The **geometry is generated from survey data** (map + elevation); the **photographs are the reference you judge by** — a wall is measured on a **rectified projection** of its own photograph and built from maps generated off those measurements (*A façade from its photograph*, below) — the picture itself never enters the scene. Close to the camera route everything visible is modelled in full; further out, massing keeps the skyline and the way one rooftop hides the next. When the scene is for a robot, `unsplat-place`'s physics rules apply on top.
+## Outcome and scope
 
-## When to use this skill
-- There is no 3DGS capture, or it covers too little, and the place is a **real, named outdoor place** with public map and elevation data.
-- The place is a street, a square or a whole district — there is **no 300 m² cap** here; state the area, the route and the date being reconstructed and get the user's agreement.
-- Not for: a room or area you only have a capture of (`unsplat-place`); one object (`unsplat-subject`); a private place with no public data; a place that exists only in the capture.
+Reconstruct a stated real outdoor place on a stated date as an editable, named, and separately addressable Blender scene. Build geometry from survey data and photographs. Use photographs to judge accuracy, measure architectural detail, and sample colour; generate delivered materials rather than inserting the photographs.
 
-## Sources and provenance
-Gather these before anything is built, and record each with its URL, licence and required credit:
+Use this skill when the place can be named, is real and outdoors, and has useful public map and elevation data. It applies to streets, squares, campuses, and districts and has no 300 m² floor cap. State the area, route, detail coverage, and reconstruction date before building. In an interactive session obtain agreement; when unattended, record the decision and continue.
 
-- **Map data — OpenStreetMap**: building footprints (closed ways and multipolygon relations), roads and paths (`highway` tag), bridges, rail, water. Licence ODbL 1.0; credit "© OpenStreetMap contributors".
-- **Elevation — national LiDAR / elevation grid**: DSM (surface incl. roofs and trees) and DTM (bare ground), typically 0.5–1 m (e.g. Scottish Public Sector LiDAR, DEFRA EA LiDAR: © Crown copyright, OGL v3.0). Convert WGS84 ↔ the national grid with a proper grid transformation (PROJ / OSTN15), not a rough approximation.
-- **Oblique 3D view — Google Earth (or a national 3D viewer) is the first shape check, before a single mesh is built**: as the Edinburgh survey does, open the site in Google Earth web in the integrated browser (the URL form `earth.google.com/web/@lat,lon,42a,<dist>d,<tilt>y,<heading>h,0t,0r`, then press the **3D** button — a fresh load comes up in 2D and ignores the tilt), and look at the building from two or three sides. It answers in one glance what a top-down orthophoto and one street photograph cannot: is the roof flat or stepped, is there a lantern / plant room / skylight box standing on it, does the roof edge overhang or sit flush, which walls carry the same facade, what stands next door (our 'steep silhouette at the corner' was a neighbouring block). It is a viewing reference only, like a photograph: Google imagery is proprietary, so keep any screenshot in the git-ignored `survey/` notes and never in `reference/` or a shader; an open-licence orthophoto (LandsD tiles, national mapping agency) is what goes into `reference/` and `credits.md`.
-- **Photographs** — street-level views, panoramas, aerial views, photographs of specific buildings and doorways, used to see what the data cannot say: storeys, window bays, stone, colour, wear, signs. Observations only — **never pasted into geometry, windows, textures or a backdrop** as they are. A wall may be **rectified** onto a plane as a development reference (orthographic, foreground removed, hidden storeys rebuilt — *A façade from its photograph*) and its measurements and colours read off that; the delivered maps are generated, not the picture. Record each picture's licence and whether it allows a derivative (public domain, CC BY-SA with credit); a projection keeps its source's licence and is credited in `credits.md`.
-- **Textures and skies** — Poly Haven (CC0) through the connector or `assets/`. **Fonts** for lettering — an open licence (OFL).
-- **Architectural records** — listed-building descriptions, heritage records, historical photos — for what a building really is and when.
+Use [unsplat-place](../unsplat-place/SKILL.md) for a room, outdoor area, or place that exists primarily as a capture. Use [unsplat-subject](../unsplat-subject/SKILL.md) for one isolated object or creature. Do not use this skill for a private place with no useful survey data or a place that exists only inside a capture.
 
-## Frame — geodesy
-- **Metric local frame anchored to the survey**: origin at a chosen point (a WGS84 lat/lon turned into national-grid eastings/northings, or the grid coordinate directly); **+Y on a stated true bearing** (true north, or the main view heading); **Z = elevation in metres above the vertical datum** (sea level), not the floor.
-- Put the frame into the scene as custom properties (`Geodesy`: origin and bearing; `Setting`: the place and date; `Plan`: the data credits and licences), so anyone opening the file can transform a real coordinate into it.
-- **Control elevations**: pick 5–8 points along the route whose height you know from the elevation data (street junction, bridge deck, top of the slope, a landmark's forecourt) and use them to set the vertical and check it — quote the data value and the value the model ends at.
-- With all geometry in this frame, the map, the elevation grid and every fitted camera agree without conversion. If a 3DGS capture of part of the same place also exists, record its `capture_to_world` (see `unsplat-place`) and use it as an extra reference layer; the geodata still sets out the rest.
+## Evidence and operating rules
 
-## Cameras
-Photographs rarely come with a usable pose. Two cases:
+Record every source with its URL, licence, and required credit. The main source classes are OpenStreetMap geometry, national elevation or LiDAR as DSM and DTM, open aerial orthophotos, street and oblique photographs, architectural records, and CC0 models, textures, and skies. Detailed source rules are in [survey-and-cameras.md](references/survey-and-cameras.md#sources-and-provenance).
 
-- **Pose and lens known (EXIF, dataset)**: use them as recorded.
-- **No pose** (a screenshot, a web photograph): **solve it from landmarks**. Pick 4–6 well-spread features whose map coordinates you know — building corners, a tower's axis, the ends of a bridge parapet, a dome's crown. Read their image x (and y where lines are level) on the uncropped frame. Fit a horizontal pinhole: camera position (x, y), heading, horizontal FOV. Report the residuals in pixels (under about 5 px is a good fit), the fitted FOV as an equivalent focal length in mm on a stated sensor, and say the eye height is a guess.
-- **Sensitivity**: give each control point the uncertainty of its map position (say ±0.5–1.5 m) and your reading, refit a few hundred times, and quote where the middle 90 % of solutions lie for position, bearing and FOV. Do not claim precision the data does not support.
-- **Check what the fit assumed against the picture**: a fit that assumed a floor spacing ("4.0 m between bands") puts that assumption into the height it returns — re-check it on the rectified wall: measure the band period by autocorrelation of the row profile and quote both numbers (a fit giving 31.6 m for 7 levels assumed 4.51 m/storey; the photographed bands were 4.70 m). **Check the fit's own control points on the picture**: a point read 25 px into the sky (our corner-7 roof reading) pulls H with it and no residual shows it. Where the OSM outline and the photographed silhouette disagree (a wing too long, a missing chamfer), record it as an open row in `refine.md` — the footprint stays as the data has it.
-- Each reference camera sits in `0_Reference` with its picture as background (as in `unsplat-place`) and is listed in the rig manifest (below) with its `Print` / view id, resolution, lens, f-stop, focus distance and samples.
+- **Photographic boundary.** Reference and survey photographs may inform measurements, shapes, colours, and checks. Never paste them or map screenshots into delivered geometry, windows, textures, or backdrops. A rectified façade image remains under `survey/` as a development reference; shipped maps are generated from its measurements.
+- **Provenance.** Preserve licence and attribution requirements in `credits.md` and scene properties. Proprietary viewing imagery remains in git-ignored survey notes unless its licence permits redistribution.
+- **Physics boundary.** When the result is for a simulator, give every solid object exactly one simple box, cylinder, or sphere in hidden `6_Physics`. Use a `materials.json` preset and a fixed or movable state. Visual detail has no physics proxy. `materials.json` controls physics material names and values, not the artistic material settings inferred from photographs.
+- **Evidence labels.** End guessed dimensions and geometry with `_guess` and stand-ins with `_generic`. Separate surveyed data, photo observations, generated textures, guesses, and simplifications in the report.
+- **Incremental delivery.** Use an oblique viewer or orthophoto for the first shape check before mesh construction. Record changes in a numbered trial log.
 
-## Survey first
-Nothing is built until the survey is written in `scenes/<name>/explore.md`, which the user reads before the build starts.
+## Workflow
 
-1. **The survey plan** — draw this from the data before any modelling: a top-down orthographic view with a grid, roads and paths with **spot heights** every 10–15 m from the elevation data, building footprints with an id and a **height** (elevation data over the footprint — e.g. its 94th percentile — minus the ground), landmarks named. This is the plan the user agrees, the way `unsplat-place` agrees its top-down map.
-2. **Levels along the route** — the control elevations of the frame section, as a small table.
-3. **Inventory**, in the same form as `unsplat-place`: for each thing — what it really is, where and how big and how that was measured (data for position and height; photos for storeys, bays and look), which two or three photographs are its reference, its colours sampled from the photos, how sure you are.
-4. **Coverage and guesses** — what the data and photos show, what no photo shows and will be guessed (`_guess`), what lies outside the detailed area (built simply for skyline and occlusion).
+### 1. Establish sources and frame
 
-## Hierarchy
-The same top-down levels as `unsplat-place`, over a district:
+Gather map footprints and street lines, DSM and DTM elevations, reference photographs, and applicable architectural records. Read [survey-and-cameras.md](references/survey-and-cameras.md) for source-specific licence and accuracy considerations.
 
-1. **Space.** Boundary, area, true up, the route the camera or robot travels, the sun direction. What lies beyond the boundary is simple massing for the skyline, never a void.
-2. **Zones.** The area split into districts (`bridge`, `market`, `cockburn`, `mile`, …) — the units each built by its own script. This is the plan the user checks.
-3. **Objects.** Each building, street, lamp, tree, vehicle, sign, stair, bin — its own named object, first as a block of the measured height, then the real thing.
-4. **Detail.** Window bays, string courses, cornices, dormers, chimneys, doorcases, railings, kerbs, setts and paving, gutters and down pipes, litter — visual only.
-5. **Light.** Sky and sun (below).
-6. **Physics** — only when the scene is for the simulator (`unsplat-place`'s rules: one box/cylinder/sphere per solid object in `6_Physics`, named after its object, a `materials.json` name, fixed or movable; detail none; export with `tools/export_usd_scene.py`).
+Create one metric local survey frame:
 
-Conventions: name objects unambiguously inside their zone; keep a **pivot at the object's own base** (origin at base centre) and a few custom properties on it (inventory id, measured size, sure level, `_guess` flag); repeated things (window, lamp, baluster, chair) share one prototype mesh as instances; collections follow the zone/organisation hierarchy.
+- origin at a chosen WGS84 or projected-grid point;
+- +Y aligned to a stated true bearing;
+- Z representing elevation above the stated vertical datum;
+- at least 5 to 8 control elevations along the route, recorded as both survey and final-model values.
 
-**Detail budget follows the route.** Model in full what the camera or robot comes within a few metres of — paving and kerbs, shopfronts, steps, lamps, bins, the building fronts on the street; further away keep massing that preserves the skyline and what stands in front of what.
+Store origin, bearing, place, date, credits, and licences as scene properties. Keep survey geometry, terrain, and fitted cameras in this same frame. If a 3DGS capture covers part of the area, include it as an additional aligned reference layer.
 
-## Building from the data
-A staged, scripted pipeline run headless (`blender -b --python …`), not a live viewport session — a district is thousands of objects and must be re-runnable.
+### 2. Survey before modelling
 
-- **Stages** in one build script (`tools/build.py` or `src/build.py`): `prepare` (read map and elevation into caches: levels, routes, prototype data) → `build <zone>` per district, districts can run in parallel → assemble the `.blend` → `check` → `preview` (a low-sample, quarter-size render of one view — never saves the project).
-- **Determinism**: seed randomness from a hash of the item's name, `Random(stable(name, i))` (`blake2b` of a string), never from a running counter, so adding an item does not reshuffle the others.
-- **Caches** per zone, invalidated when the source data is newer than the cache; only load caches your own build wrote.
-- **Never overwrite a saved `.blend`**: save under a new name or move the old one aside first — the previous state is the way back.
-- **From the data, in this order**:
-  - streets and ground from the street centre-lines, the cross-fall and slopes from the elevation DTM; split by surface kind (asphalt, setts, granite paving, pavement) and by component (kerb, gutter, crossing, manhole) — each its own object;
-  - building bodies from the footprints extruded to the measured roofline (elevation data, then photos), then the façade dressed along its perimeter: storeys, window bays, string courses, cornices, parapets, roofs of the pitch the aerial/photos show, dormers, chimneys;
-  - what the photos show is there: doorways, steps, railings, lamps, signs, awnings, gutters and down pipes, bins, bikes, parked vehicles, trees.
-- **A façade from its photograph — the rectified wall is a development reference, the delivered maps are generated** — for a wall that is flat, regular and has one good photograph, rectify the wall onto a plane first (`src/make_textures.py`, written to the git-ignored notes, e.g. `survey/_facade_sw.png`): that orthographic wall is what the rhythm, the relief and the colours are measured on. It is **never linked into the scene** — the shipped materials carry their own tiles in `textures/`, generated from those measurements and colours, one per material (trial 15):
-  1. **Rectify** — project the wall plane (its two footprint corners and height) back through the fitted camera and sample the picture: an orthographic wall at about 20 px/m (1 px = 5 cm), `u = 0` at the first corner of the wall, `v = 0` at the base. Write it under `survey/` (a development reference); record the convention on the object (`facade_texture`).
-  2. **Measure the storey period** on the rectified wall (autocorrelation of the row profile: the shift that repeats the bands) — not from the storey count. Delete any guessed band or ribbon geometry that fights the picture's own band rhythm: a texture and a strip a few centimetres out of step is worse than either alone.
-  3. **Mask what is not the wall** — occluders by a colour statistic *measured on the clear storeys* (green-minus-blue: 99th percentile 0.039 on the clear wall, far above in the canopy; the threshold is that percentile, not a guess); the first continuous green run of a column and everything below it (trunk, planting, litter); the foreground objects modelled on their own (a sign board); sky above the parapet. **Refill** every masked pixel from the same column *k* storeys up (smallest *k* that lands on clear wall) — the band phase stays. Quote the share refilled (49 % here) and keep `survey/_<wall>_clean.png`: photograph | mask | result.
-  4. **Map it with generated tiles, one per material** — cut the wall face into its bands by the measured z (the cladding everywhere, the glass on the measured ribbons) and give each material its own generated, tileable map in `textures/`: the white band finish (pale panels in a 2 x 2 tile, a joint on each panel line, fine grain; **measure the module, don't guess it**: the joint spacing is the autocorrelation peak of the high-passed column profile over the band rows (1.05 m) and the panel height the median band height (0.79 m), giving a 2.10 x 1.58 m tile) and the glass ribbon (one tone per mullion bay, 2 bays × one ribbon height in a 3.44 × 1.76 m tile). **Base colour sampled off that material's own rows** of the rectified wall (median of the band rows, median of the glass rows — ours 0.823 0.846 0.833 and 0.349 0.484 0.538), **roughness per material** (white cladding 0.60, glass 0.06 — the glazing still catches the sky); with only one photographed wall the other three sides repeat it, say so in `refine.md`. Write the UV in **metres** — `(perimeter metres from the first corner, world z)` — and put the tile's real size on the material (`Mapping` scale 1/tile, the size recorded in `textures/facade_measure.json` under `material_textures`, which `build.py` reads), so a tile covers the same size of wall on every wall; a 0–1 UV stretches the panel joints wherever the wall length changes. The projected wall stays a development reference and is never linked (`verify.py`). Tune the brightness on the pair, not by feel: generated tiles usually sit a few per cent under the picture's level — one `gain` on the facade materials closes it (ours 1.08: facade box 0.401 0.474 0.501 → 0.412 0.487 0.514 against the photograph's 0.442 0.507 0.542).
-  5. **Stand the relief up as geometry** — the bands, the mullions, the sunshades and the balconies are meshes, not paint. Read them off the same rectified wall into `textures/facade_measure.json` (row profile → band and glass z ranges; column profile of the glass bands → mullion positions; the shadow under each slab → balcony extent) and build from it: the white bands as rings standing ~0.5 m proud, depth taken from the shadow the picture shows under them; a fin on **each measured mullion position, taken one by one, not as a constant bay** (a phone or compact camera's barrel distortion drifts ±0.2 m over a 58 m wall); the sunshade slats along the head of every window band (4 inclined slats ~0.4 m out); a balcony as the picture shows it — slab top at the window sill, dark fascia with a thin light coping, a ~1 m glass balustrade with top rail and posts (not a screen up to the window head), depth a stated guess; a light coping line along the roof canopy; the openings the picture shows too — cut the wall face into a grid and drop the cells inside a loggia (u range and the height between two white bands), put a recess box behind it (back, floor, ceiling, reveals) and its guard rail, clip the mullions and slats at the opening (`sub_spans`), and add the fins or slats that stand out of a corner. **Keep the measure lists in one order — bottom to top — and read them that way**: a reversed band list turns a ledge into a slab over the whole façade and hides the mullions behind it (trials 10-11 looked right only because that slab carried the wall's picture). Zoom the photograph (crop the region the fitted camera projects a given `u, z` to) before believing a first reading — what reads as a projecting slab at 20 px/m turned out to be fascia + balustrade. Take the painted ones out of the texture first: copy the clear wall a whole number of bays along and cross-fade the seam, and mirror the clean wall into the first metres at the corner where the plane turns away. Put the geometry on the same `u` as the texture, so every ledge and fin sits exactly on the band or mullion the picture shows, and say in `refine.md` what is still paint. **Recess the glazing** rather than painting it on the wall plane: set the glass bands `d` behind the cladding face with a head and a sill reveal (`prism_facade(..., recess={mi: d})`), and start the mullion fins behind the wall face so they still reach the glass (ours: d = 0.12 m, a stated guess; it costs a shadow line under every band).
-  6. **Credit it** — `credits.md` names the picture, its licence, the script that generated the maps and the file the development projection lives in; `verify.py` asserts no image path contains `reference/`, `survey/` or the projection's name, that `photo_derived_textures` is empty and that the material maps and their tile sizes are in `verify.json`.
-- **One exemplar first**: finish one building (or window, lamp, railing) to the right shape, size and material; check it through its camera from two or three directions; then repeat it everywhere.
-- **Weathering is generated, not sampled**: soot in the rain shadow under cornices and sills, damp on ledges, oxidation at metals, runoff streaks beneath openings and pipes — a run-off map per façade computed from the openings, ledges and pipes of that façade, a gravity pass down the wall; no photographic input.
-- **Wet ground after rain**: the road darkens and puddles sit in ruts and low corners — model standing water as its own thin surface with the edge measured from the photo, depth falloff from the edge, lower roughness and a grazing-angle reflection; keep the wet/dry boundary where the photo has it.
-- **Large plain ground is a tile, picked on the pair**: a Poly Haven scan box-projected at 4 m on a plaza repeats as visible blotches, and a clean scan at gain 1.2 bleaches under full sun. For a big near-camera plain surface prefer a **generated tile** — a slab grid at the real size (1.2 m slabs, 4.8 m repeat), per-slab tone, fft mottling, 2 px joints, roughness ≈ 0.8; keep scans for what has real detail (roads, bark, brick). Set brightness by the pair numbers (below), not by feel.
+Write the survey to `scenes/<name>/explore.md` before mesh generation.
 
-## Light
-- **Sky**: a Poly Haven pure-sky HDRI (CC0), rotated to the measured sun azimuth; if the sky is a blend (overcast with a break), mix two HDRIs; check the sky in the pair like any other surface.
-- **Sun**: direction read from the shadows in the photos; a sun-lit surface sets the sun energy before the sky is tuned.
-- Exposure is raised rather than faked in the materials. At the end, check the brightest band of the frame: no pixel where R, G and B all reach 255.
+1. **Plan view.** Draw a top-down orthographic plan with a grid, roads and paths, building footprints and IDs, approximate building heights from elevation data, named landmarks, and spot heights every 10 to 15 m from the DTM. Define the user-checked reconstruction area and route.
+2. **Levels.** Tabulate control elevations and their uncertainty.
+3. **Inventory.** For every visible or relevant object, record what it really is, position and measured size, the source of each measurement, two or three best photographs, sampled colours, and confidence.
+4. **Coverage.** State what maps, elevations, and photos establish; which faces and small features have no usable evidence; which parts will be inferred; and how the detailed route area transitions into simpler skyline massing.
 
-## Refine
-The same loop as `unsplat-place`: through the fitted cameras render beside the photograph with `tools/check_render.py`, list the differences as rows (item, view, what differs, big/medium/small), fix light and exposure first, then large surfaces, then the wrong kind, then small things; a row closes only when the new pair shows it closed. Number the trials (`trial 01 – sandstone`, …) and record each in `scenes/<name>/refine.md`: what was checked, what was found, what changed.
+The survey establishes evidence for the plan; do not commit to final forms yet. Resolve source disagreements explicitly. For example, retain the survey footprint while recording a photographed silhouette mismatch until an orthophoto or other evidence supports a correction.
 
-What this kind of reconstruction is won on — check these in every round:
+### 3. Set the scene hierarchy
 
-- **Shading and normals.** Wide bright bands on flat stone steps are smooth shading across a right-angle edge: flat stones get flat normals, smoothing only where the thing is deliberately curved (pipes, railings, lamp shades).
-- **Seams and gaps.** A seam at a wall end or a block corner letting the sky through; holes behind a window; a missing inner wall revealed when the camera moves.
-- **Intersections.** A roof cutting into dormers; a string course running through a door head; terrain poking through steps or a hall floor; a rain pipe in front of a sign; a ledge not ending at a window reveal.
-- **Silhouette and skyline.** Too many or too few chimneys; a block hiding a landmark it should not; a tower too narrow or too wide against the photograph.
-- **Roofs, canopies, parapets — get a top view and fit them, don't guess them.** A vertical photograph fixes the roofline, but the silhouette alone is degenerate (overhang and fascia height trade off: 3.8 m of overhang with a 0.68 m fascia and a 0.2 m overhang with a 2.8 m upstand both fit to 1 px). **Get a straight-down orthophoto**: the national mapping agency's tile service usually has one (here Hong Kong Lands Department GeoData stores aerial imagery as XYZ tiles to zoom 20, 0.14 m/px — fetch the tiles, stitch, rotate so a wall is vertical, and overlay the OSM footprint on it). The plan view settles what the silhouette cannot: square corners or a chamfer, where the slab ends, how far it overhangs each wall, and what is on the roof (panel rows, a skylight). **Fit the roof plate itself to the orthophoto, not a symmetric offset of the footprint**: read its four outer edges and any courtyard notch in the building's own u/d frame — ours 56.8 x 57.6 m: 3.5 m out over the photographed wall, 1.3 m out over the SE end, flush at the NW end and along the NE wall, where the OSM way ran 3.2 m and 1.5 m past it (a symmetric overhang built on the footprint was 6-7 m too big; the 2007 photograph's far-end canopy tip showed which end is flush, and the wall corner stands 1.8 m beyond the tip there). **Then pull the footprint back onto the plate**: where the OSM way runs past the plate, rebuild the outline under it (ours: NE wall to the plate edge, NW end to plate + 1.8 m — footprint 57.0 x 54.1 m, with all u/d measurements unchanged because they are metres from one corner) rather than leaving walls standing outside their roof. **Model what stands on the roof as geometry** — a lantern, plant room or skylight box is a shape, not a texture: read its plan off the orthophoto (in u/d metres from a wall corner) and its height off the Google Earth oblique view (ours: a 23.5 x 20 m glazed lantern 5 m high, a flat glazed roof beside it and four 6-7 m wide panel strips, invisible from the 2007 street photograph behind the parapet). Also overlay the model's roof outline on the orthophoto: an OSM way can be 2-5 m out (ours ran 3.2 m past the plate at one end and 1.5 m past it along the back wall, and is not concentric with it) — check before trusting it. Build **one roof plane** on the measured wall-top line (this one sloped 31.70 → 30.01 m while the storey bands stayed level) and cut every wall top, ledge and deck on it. Keep the plan rectangular: a chamfered 'prow' invented to chase a steep silhouette was the block next door, not the roof. Two traps: the canopy's top face is the dark roof material and only the thin edge is the light coping (`top_mi`), and never leave coincident coplanar faces (deck z = soffit z gave shadow acne) — keep the soffit 2 cm above the deck. **Triangulate the caps of a concave footprint yourself** (ear clipping): Blender's n-gon tessellation cuts across the notch, and the ear test must be a *strict* inside test or a ring with collinear vertices loses its cap; drop the repeated closing vertex before offsetting or the ring rotates by one and the offsets land on the wrong walls.
-- **Stone, glass and water.** The stone too red or too even; glass too bright, curtains not translucent; puddles with hard edges.
-- **After merging zones.** Re-check two or three views whose centre is on the join.
-- **Clipping.** The highlight band and the histogram: nothing at 255 in all three channels.
-- **Numbers, not feel, for brightness.** After texturing, compare the pair halves — mean and 90th percentile of the façade region in the photo half against the render half (here 0.39, 0.43, 0.41 / p90 0.85 against 0.42, 0.49, 0.50 / p90 0.92) — and move the material `gain`, the sun energy and the exposure on those numbers.
-- **Delivered still.** The check cameras carry the photograph as a background; the overview camera does not — render it on its own (Cycles, 96 samples, 1280 × 720), name the file, and list it in `views.json` with its hash.
-- **The others from `unsplat-place`** still hold: light first, patterns drawn not suggested, the right kind of thing, small objects listed, a fresh eye for the comparison, look at sheets of pairs.
+Use the same top-down structure as a capture-led place:
 
-## Verify
-Write the check as a script and keep its result. Re-open the saved `.blend` in a fresh Blender and assert:
+1. **Space.** Boundary, area, true up, route, sun direction, and surrounding massing needed to preserve the skyline and occlusion.
+2. **Zones.** Named districts or build regions, such as individual blocks or streets. Each is a unit for generation and checking.
+3. **Objects.** Buildings, streets, lamps, trees, vehicles, signs, stairs, bins, and other separately editable objects. Initially use measured blocks for layout checks; replace them in the first build pass.
+4. **Detail.** Window bays, string courses, cornices, dormers, chimneys, door cases, railings, kerbs, paving, gutters, and small street furniture. Detail is visual unless it is a solid collision object.
+5. **Light.** Sky and sun.
+6. **Physics.** Only when required by the target simulator.
 
-- metric units, scale 1.0;
-- every reference camera matches the rig manifest (pose, lens, sensor, resolution) and every delivered view the view manifest (resolution, lens, focus, f-stop, samples);
-- **no reference photograph is linked into the scene**: no image path contains `reference/`, `survey/` or the name of a wall projection, none is a map screenshot; every other image is a legitimate texture — a generated material map (`verify.json`: `textures`, `facade_material_maps`) or a CC0 scan; `photo_derived_textures` is empty unless a rectified derivative is really shipped, in which case it is declared there and the file is the derivative, not the picture;
-- no linked libraries; assets packed or on disk as declared;
-- if physics: every shape in `6_Physics` has a `materials.json` `material` and `fixed`;
-- every inventory object exists; counts of objects, meshes, faces, materials;
-- the area is the agreed area; the SHA-256 of the `.blend`.
+Name objects unambiguously within their zone, place pivots at the object's base, and store inventory ID, measured size, confidence, and guess state as custom properties. Repeated elements such as windows, lamps, or balusters share prototype meshes through instancing. Collections should mirror the zone and object hierarchy.
 
-Write the result to `scenes/<name>/verify.json` and the numbers to `scenes/<name>/verification.md`; it must be re-runnable at any time.
+Match detail density to the route: build paving, kerbs, shopfronts, steps, lamps, bins, and near façades in detail; preserve massing, skyline, and occlusion farther away.
 
-## Deliverables and documentation
-- `scenes/<name>/<name>.blend`, and `verify.json`;
-- `explore.md` — the survey, the sources, the survey plan and the control elevations; `camera.md` when the pose fits are long (control points, residuals, sensitivity);
-- `refine.md` — the numbered trial log;
-- `rig.json` — one row per reference camera: name, pose, lens/FOV, resolution, image + SHA-256, the inventory items it is the reference for;
-- `views.json` — one row per delivered still: file, width × height, focal mm, f-stop, focus m, samples, SHA-256;
-- `credits.md` (third-party sources and licences: OSM ODbL, elevation OGL, Poly Haven CC0, fonts OFL, and any capture's licence and required credit text);
-- `textures/` — generated and photo-derived maps, with the script that writes them (`src/make_textures.py`);
-- `reference/` — the chosen pictures where redistribution allows, otherwise the list with hashes;
-- the report: what came from data, what was observed from photos, what is guessed, what is simplified or left out, and the numbers.
+### 4. Generate from the data
 
-## Rules that always hold
-- Photographs and map screenshots are for looking at, measuring and sampling colours — never pasted into geometry, windows, textures or a backdrop as they are; a wall's rectified projection of its own photograph is a **development reference only** (under `survey/`), and the scene carries maps generated from its measurements and sampled colours (trial 15).
-- A measured number beats an assumption: storey spacing, band rhythm and brightness come off the rectified wall or the pair, not from a floor count or the eye.
-- Record every source's licence and credit; the required attribution goes into the scene and the report.
-- Material numbers come from `materials.json`, never invented.
-- Mark every guess (name ends in `_guess`) and every stand-in (`_generic`).
-- Anything repeated is generated by a short script; seed from the name; cache per zone; never overwrite a saved `.blend`.
-- A trial is not finished until its pairs show it: the numbers and the pairs are the proof.
+Build through a staged, rerunnable headless pipeline. Create `tools/build.py` or `src/build.py` if the repository does not already contain one. Use stages for `prepare`, per-zone `build`, scene `assemble`, `check`, and one-view `preview` that does not overwrite the saved project. Independent zone builds may run in parallel when their inputs and cache writes do not overlap.
+
+- **Determinism.** Seed each item from a stable hash of its zone and name rather than a global running counter, so adding one item does not reshuffle others.
+- **Caches.** Store per-zone intermediate data and invalidate it when source data changes. Load only caches generated by the current trusted pipeline.
+- **Recovery.** Do not overwrite a saved `.blend`. Save a new version or move the prior file aside before replacement.
+- **Repetition.** Generate repeated geometry and textures with scripts rather than copying individual objects or maps by hand.
+- **Geometry order.** Build ground and slopes from street centre-lines and DTM first, split by surface and component. Extrude building bodies from footprints to measured roofline. Then add façade structure, openings, roofs, dormers, chimneys, street furniture, vehicles, and vegetation where the evidence supports them.
+- **Exemplars first.** Finish one representative window, lamp, railing, or façade module to the correct shape, size, material, and check camera before repeating it.
+- **Weathering.** Generate rain shadow, damp, oxidation, and runoff from the geometry of openings, ledges, pipes, and gravity flow. Keep generated wear consistent with visible evidence rather than adding arbitrary stains.
+- **Wet ground.** When the reference shows wet road or paving, model standing water separately with the photographed edge, a shallow depth falloff, and lower roughness and relevant reflection response. Keep its dry-wet boundary where observed.
+
+For photographed façades, large plain surfaces, or roofs, read [facade-and-roof.md](references/facade-and-roof.md). It defines rectification, material generation, geometric relief, ground tiling, orthophoto roof fitting, and concave-cap handling. The exact measurements from original projects are isolated in [case-study-notes.md](references/case-study-notes.md); use them to understand failure modes, not as defaults for another site.
+
+### 5. Light and refine
+
+Read [survey-and-cameras.md](references/survey-and-cameras.md#camera-poses) before fitting new photo cameras. Keep reference cameras and their source images in `0_Reference` and record their parameters in `rig.json`.
+
+- Use a CC0 sky, mix two skies when the reference shows a blend, and rotate the sky to the observed sun azimuth. Set sun direction from shadows. Correct sunlit surface brightness before tuning sky fill.
+- Adjust exposure and light energy to match paired reference patches. Do not compensate for lighting errors by brightening materials. Inspect the highlight range; no delivered pixel should have all three of R, G, and B reaching 255.
+- Record numbered trials in `refine.md`. For each trial, render the same cameras beside the reference, list differences as rows, fix in order, and recheck. Close a row only when a new pair shows it fixed.
+- Check light and exposure first; then large surfaces; then the wrong object kind; then small missing details. Inspect shading and hard normals, seams and gaps, intersections, skyline and occlusion, roof fit, material identity, and clipping in each relevant round.
+- After merging separately built zones, re-render views centred on the joins.
+- Produce standalone delivered stills without a reference background. Record each still's file, dimensions, focal settings, samples, and hash in `views.json`.
+
+### 6. Verify and deliver
+
+Write a rerunnable verification script. Create `src/verify.py` if the repository has no equivalent. Reopen the saved `.blend` in a fresh Blender process and assert the measurable delivery contract:
+
+- metric units and scale 1.0;
+- reference camera parameters match `rig.json`, and delivered view parameters match `views.json`;
+- no reference photo, map screenshot, or survey projection is linked to delivered assets;
+- every delivered image is a declared generated material map or a credited CC0 scan, and any declared photo-derived texture is actually a measured derivative, not the linked source picture;
+- no undeclared linked libraries; assets are packed or resolvable on disk;
+- all inventory objects exist and object, mesh, face, and material counts match expectations;
+- when physics is required, every `6_Physics` shape has a valid `materials.json` preset and fixed or movable state;
+- area and route extent match the survey decision;
+- the saved file's SHA-256 is recorded.
+
+Write machine-check output to `scenes/<name>/verify.json` and a readable summary to `verification.md`.
+
+## Deliverables
+
+- `scenes/<name>/<name>.blend` and `verify.json`;
+- `explore.md` with survey, sources, plan, coverage, and control elevations;
+- `refine.md` with the numbered trial and discrepancy log;
+- `camera.md` when pose fitting is substantial, including control points, residuals, and sensitivity;
+- `rig.json` for reference cameras and `views.json` for delivered stills;
+- `credits.md` for all third-party data, images, models, textures, skies, and fonts;
+- `textures/` with generated maps and the script that creates them;
+- `reference/` with redistributable evidence photographs or hashes and source references;
+- a report separating surveyed data, photo observations, measured comparisons, guesses, simplifications, and omissions.
+
+The original Edinburgh reconstruction is a useful workflow reference: `w1379/Edinburgh-Through-the-Lens`, with `docs/survey.md`, `docs/camera.md`, `docs/process.md`, `docs/verification.md`, `tools/build.py`, and `src/verify.py`. Its code is MIT; its models and renders are CC BY 4.0. Treat it as an external example, not a runtime dependency.
 
 ## Done when
-- In the pairs from the fitted cameras it is recognisably the same place; layout and levels agree with the survey data and the control elevations; the skyline and occlusion read as in the photos.
-- The detailed area is the route; beyond, massing keeps the skyline; nothing is a placeholder box where a photo shows detail.
-- The trial log records the rounds; no big or medium row is open without a reason, and the fault classes above were checked.
-- Verification passes (units, cameras, no reference picture linked in, photo-derived texture declared, counts, hash) and is written down.
-- Sources, licences and credits are recorded; the view manifests and the numbers table exist.
-- If the scene is for the simulator: every solid object has its one physics shape, and the USD export runs.
 
-## Reference project
-`w1379/Edinburgh-Through-the-Lens` — an Edinburgh Old Town reconstruction from OSM + Scottish LiDAR with this kind of pipeline (`docs/survey.md`, `docs/camera.md`, `docs/process.md`, `docs/verification.md`, `tools/build.py`, `src/verify.py`); `docs/process.md` is the model for the numbered trial log, and `docs/camera.md` for the landmark pose fit with sensitivity. Its own code is MIT; its models and renders CC BY 4.0.
+- The paired views are recognisably the same place; layout, levels, skyline, and occlusion agree with survey data, control elevations, and photographic evidence.
+- The route area has complete visible detail, while outlying geometry preserves skyline and occlusion without claiming unsupported detail.
+- No unreported placeholder box remains where evidence shows a distinct object.
+- The trial log records the rounds, checked failure classes, and every open big or medium row with a reason.
+- Verification passes for units, cameras, source-image isolation, generated textures, inventory, counts, physics when applicable, area, and file hash.
+- Credits, manifests, the verification summary, and the source-versus-guess report are complete.
+- If simulator output is required, every solid object has one valid physics proxy and the USD export runs.
