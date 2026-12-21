@@ -1,6 +1,6 @@
 ---
 name: unsplat-place
-description: Reconstruct a 3D Gaussian Splat or photos of a room or outdoor place up to 300 m² as a realistic, editable Blender scene with separate objects and simple physics. Use for capture-led places; not isolated subjects or named district reconstruction from public geodata.
+description: Reconstruct a 3D Gaussian Splat, scan, or other reconstructed capture of a room or outdoor place up to 300 m² as a realistic editable Blender scene with separate objects and simple physics. Use when capture geometry or calibrated data exists; use photos-to-blender-scene for ordinary photo-only input.
 ---
 
 # Unsplat — reconstruct a place from a capture
@@ -13,7 +13,7 @@ Build a place that a robot can train in and a user can edit. It must look like t
 
 The capture and photos are evidence of what is present, its size, layout, colour, and wear. Rebuild the scene from clean objects and surfaces. Do not paste captured imagery into geometry, materials, or the final backdrop.
 
-Use this skill for a room, building interior, outdoor area, or other place capture within the size limit. Use [unsplat-subject](../unsplat-subject/SKILL.md) for one isolated person, object, or creature. Use [procedural-reconstruction](../procedural-reconstruction/SKILL.md) for a named outdoor place reconstructed from public map and elevation data.
+Use this skill for a room, building interior, outdoor area, or other place capture within the size limit when a 3DGS, scan, reconstructed geometry, or calibrated camera set supplies the spatial evidence. Use [photos-to-blender-scene](../photos-to-blender-scene/SKILL.md) when ordinary photographs are the only geometric input. Use [unsplat-subject](../unsplat-subject/SKILL.md) for one isolated person, object, or creature. Use [procedural-reconstruction](../procedural-reconstruction/SKILL.md) for a named outdoor place reconstructed from public map and elevation data.
 
 ## Operating constraints
 

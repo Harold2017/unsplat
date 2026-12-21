@@ -1,6 +1,6 @@
 ---
 name: unsplat-subject
-description: Reconstruct one isolated person, object, or creature from a 3D Gaussian Splat or photos as a watertight, vertex-coloured Blender mesh with part materials and one simple physics shape. Use when the capture has no room or ground; use unsplat-place for places.
+description: Reconstruct one isolated person, object, or creature from a 3D Gaussian Splat or reconstructed capture as a watertight, vertex-coloured Blender mesh with part materials and one simple physics shape. Use when geometry or calibrated capture data exists; use photos-to-blender-scene for photo-only evidence and unsplat-place for places.
 ---
 
 # Unsplat — reconstruct one subject
@@ -11,11 +11,11 @@ Repository paths such as `tools/`, `materials.json`, and `scenes/` are relative 
 
 Reconstruct the captured subject as closely as possible: the same shape, size, colour, and wear as its reference views, delivered as one watertight mesh, one material per subject part, and one simple physics shape.
 
-Use this skill when the capture contains one person, animal, object, or creature with no room and no ground. The 300 m² place cap does not apply because there is no floor area. A generic subject whose identity does not matter may use a suitable library model. A specific captured subject is reconstructed from the capture's own geometry, and its colour is sampled from the capture. If the capture includes a room, ground, or surroundings, use the companion [unsplat-place skill](../unsplat-place/SKILL.md).
+Use this skill when the capture contains one person, animal, object, or creature with no room and no ground. The 300 m² place cap does not apply because there is no floor area. A generic subject whose identity does not matter may use a suitable library model. A specific captured subject is reconstructed from the capture's own geometry, and its colour is sampled from the capture. If the capture includes a room, ground, or surroundings, use the companion [unsplat-place skill](../unsplat-place/SKILL.md). If ordinary photographs are the only geometric evidence, use [photos-to-blender-scene](../photos-to-blender-scene/SKILL.md).
 
 ## Inputs and tools
 
-- Input is a 3DGS PLY at SH degree 1 to 3, or source photos. A splat-only capture has no real cameras or photos; render reference views from the splat as described below.
+- Input is a 3DGS PLY at SH degree 1 to 3 or another reconstructed capture that supplies usable geometry or calibrated camera data. Source photos may accompany the capture. A splat-only capture has no real cameras or photos; render reference views from the splat as described below. Photo-only requests belong to [photos-to-blender-scene](../photos-to-blender-scene/SKILL.md).
 - Work in the user's open Blender through the Blender connector. Keep the connector's `user_prompt` field empty.
 - Use `tools/check_render.py` for paired checks.
 - Physics preset names and their physical values come from `materials.json`. Do not invent or replace them.
